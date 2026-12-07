@@ -257,9 +257,11 @@ function bindAllEvents() {
     playSound('pop');
     const menu = document.getElementById('vault-day-filter-menu');
     const arrow = document.getElementById('vault-day-filter-arrow');
+    const trigger = document.getElementById('vault-day-filter-btn');
     if (!menu) return;
     const isHidden = menu.classList.toggle('hidden');
     if (arrow) arrow.textContent = isHidden ? '▼' : '▲';
+    if (trigger) trigger.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
   });
 
   document.getElementById('vault-day-filter-menu')?.addEventListener('click', (e) => {
@@ -278,6 +280,7 @@ function bindAllEvents() {
       if (!menu.contains(e.target) && !trigger?.contains(e.target)) {
         menu.classList.add('hidden');
         if (arrow) arrow.textContent = '▼';
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
       }
     }
   });

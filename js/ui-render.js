@@ -292,7 +292,10 @@ export function switchTab(tabName, skipHistory = false) {
     renderDayPills();
   }
   if (tabName === 'map') renderTopicMap();
-  if (tabName === 'vault') renderVault();
+  if (tabName === 'vault') {
+    populateVaultDayFilter();
+    renderVault();
+  }
 
   if (!skipHistory) {
     const dailySubView = state.activeQuiz
@@ -315,23 +318,57 @@ export function toggleSound() {
   if (state.soundEnabled) playSound('pop');
 }
 
+export function getResolvedVaultTrackFilter() {
+  return state.vaultTrackFilter === 'active'
+    ? state.activeTrack
+    : (state.vaultTrackFilter || 'all');
+}
+
+function getVaultFilterLabel(val, trackFilter) {
+  if (!val || val === 'all') {
+    if (trackFilter === 'all') {
+      const totalAll = TRACKS.reduce((sum, t) => sum + t.topics.length, 0);
+      return `🌟 All ${totalAll} Topics (All Tracks)`;
+    }
+    const track = getTrack(trackFilter);
+    return `🌟 All ${track.topics.length} Topics (${track.name})`;
+  }
+  if (String(val).includes(':')) {
+    const [tId, dNum] = String(val).split(':');
+    const t = getTrack(tId);
+    const c = t.topics.find(x => String(x.day) === String(dNum));
+    return c ? `${t.emoji} ${c.day}. ${c.shortTitle}` : 'Topic Filter';
+  }
+  const topics = getTrackTopics(trackFilter === 'all' ? state.activeTrack : trackFilter);
+  const c = topics.find(x => String(x.day) === String(val));
+  return c ? `${c.day}. ${c.emoji} ${c.shortTitle}` : 'Topic Filter';
+}
+
 export function populateVaultDayFilter() {
-  const topics = getTrackTopics(state.activeTrack);
+  const trackFilter = getResolvedVaultTrackFilter();
   const vaultSel = document.getElementById('vault-day-filter');
+
   if (vaultSel) {
-    vaultSel.innerHTML = `<option value="all">🌟 All ${topics.length} Topics</option>` + topics.map(c =>
-      `<option value="${c.day}">${c.day}. ${c.emoji} ${escapeHtml(c.shortTitle)}</option>`
-    ).join('');
+    if (trackFilter === 'all') {
+      const totalAll = TRACKS.reduce((sum, t) => sum + t.topics.length, 0);
+      vaultSel.innerHTML = `<option value="all">🌟 All ${totalAll} Topics</option>` + TRACKS.map(t =>
+        `<optgroup label="${escapeHtml(t.emoji + ' ' + t.name)}">` +
+        t.topics.map(c => `<option value="${t.id}:${c.day}">${c.day}. ${c.emoji} ${escapeHtml(c.shortTitle)}</option>`).join('') +
+        `</optgroup>`
+      ).join('');
+    } else {
+      const track = getTrack(trackFilter);
+      vaultSel.innerHTML = `<option value="all">🌟 All ${track.topics.length} Topics (${escapeHtml(track.name)})</option>` +
+        track.topics.map(c => `<option value="${c.day}">${c.day}. ${c.emoji} ${escapeHtml(c.shortTitle)}</option>`).join('');
+    }
+    const hasVal = Array.from(vaultSel.options).some(opt => opt.value === String(state.vaultDayFilter || 'all'));
+    if (!hasVal) state.vaultDayFilter = 'all';
     vaultSel.value = state.vaultDayFilter || 'all';
   }
+
   const labelEl = document.getElementById('vault-day-filter-btn-label');
   if (labelEl) {
-    if (!state.vaultDayFilter || state.vaultDayFilter === 'all') {
-      labelEl.textContent = `🌟 All ${topics.length} Topics`;
-    } else {
-      const c = topics.find(x => String(x.day) === String(state.vaultDayFilter));
-      labelEl.textContent = c ? `${c.day}. ${c.emoji} ${c.shortTitle}` : 'Topic Filter';
-    }
+    labelEl.textContent = getVaultFilterLabel(state.vaultDayFilter || 'all', trackFilter);
   }
   updateVaultDayFilterMenuUI();
 }
@@ -340,44 +377,67 @@ export function updateVaultDayFilterMenuUI() {
   const menu = document.getElementById('vault-day-filter-menu');
   if (!menu) return;
 
-  const topics = getTrackTopics(state.activeTrack);
+  const trackFilter = getResolvedVaultTrackFilter();
   const currentVal = String(state.vaultDayFilter || 'all');
-  const allItems = [
-    { val: 'all', label: `🌟 All ${topics.length} Topics` },
-    ...topics.map(c => ({ val: String(c.day), label: `${c.day}. ${c.emoji} ${c.shortTitle}` }))
-  ];
 
-  menu.innerHTML = allItems.map(item => `
-    <button type="button" data-vault-day-val="${item.val}"
-      class="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#1E1B4B] hover:bg-[#FFF9DB] flex items-center justify-between transition-colors ${currentVal === item.val ? 'bg-[#FFD93D]' : 'bg-white'}">
-      <span>${escapeHtml(item.label)}</span>
-      ${currentVal === item.val ? '<span class="text-xs">✓</span>' : ''}
-    </button>
-  `).join('');
+  if (trackFilter === 'all') {
+    const totalAll = TRACKS.reduce((sum, t) => sum + t.topics.length, 0);
+    const allBtn = `
+      <button type="button" data-vault-day-val="all"
+        class="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#1E1B4B] hover:bg-[#FFF9DB] flex items-center justify-between transition-colors ${currentVal === 'all' ? 'bg-[#FFD93D]' : 'bg-white'}">
+        <span class="truncate">🌟 All ${totalAll} Topics (All Tracks)</span>
+        ${currentVal === 'all' ? '<span class="text-xs shrink-0">✓</span>' : ''}
+      </button>
+    `;
+    const groupsHtml = TRACKS.map(t => `
+      <div class="px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#845EC2] bg-[#F8F6FF] sticky top-0 border-y border-[#1E1B4B]/15">
+        ${t.emoji} ${escapeHtml(t.name)}
+      </div>
+      ${t.topics.map(c => {
+        const val = `${t.id}:${c.day}`;
+        return `
+          <button type="button" data-vault-day-val="${val}"
+            class="w-full text-left px-3.5 py-2 text-xs sm:text-sm font-bold text-[#1E1B4B] hover:bg-[#FFF9DB] flex items-center justify-between gap-2 transition-colors ${currentVal === val ? 'bg-[#FFD93D]' : 'bg-white'}">
+            <span class="truncate">${c.day}. ${c.emoji} ${escapeHtml(c.shortTitle)}</span>
+            ${currentVal === val ? '<span class="text-xs shrink-0">✓</span>' : ''}
+          </button>
+        `;
+      }).join('')}
+    `).join('');
+    menu.innerHTML = allBtn + groupsHtml;
+  } else {
+    const track = getTrack(trackFilter);
+    const allItems = [
+      { val: 'all', label: `🌟 All ${track.topics.length} Topics (${track.name})` },
+      ...track.topics.map(c => ({ val: String(c.day), label: `${c.day}. ${c.emoji} ${c.shortTitle}` }))
+    ];
+
+    menu.innerHTML = allItems.map(item => `
+      <button type="button" data-vault-day-val="${item.val}"
+        class="w-full text-left px-3.5 py-2.5 text-xs sm:text-sm font-bold text-[#1E1B4B] hover:bg-[#FFF9DB] flex items-center justify-between gap-2 transition-colors ${currentVal === item.val ? 'bg-[#FFD93D]' : 'bg-white'}">
+        <span class="truncate">${escapeHtml(item.label)}</span>
+        ${currentVal === item.val ? '<span class="text-xs shrink-0">✓</span>' : ''}
+      </button>
+    `).join('');
+  }
 }
 
 export function setVaultDayFilter(val) {
   state.vaultDayFilter = String(val);
-  const topics = getTrackTopics(state.activeTrack);
+  const trackFilter = getResolvedVaultTrackFilter();
   const vaultSel = document.getElementById('vault-day-filter');
   const labelEl = document.getElementById('vault-day-filter-btn-label');
   const menu = document.getElementById('vault-day-filter-menu');
+  const trigger = document.getElementById('vault-day-filter-btn');
   const arrow = document.getElementById('vault-day-filter-arrow');
 
   if (vaultSel) vaultSel.value = String(val);
-
-  if (labelEl) {
-    if (val === 'all') {
-      labelEl.textContent = `🌟 All ${topics.length} Topics`;
-    } else {
-      const c = topics.find(x => String(x.day) === String(val));
-      labelEl.textContent = c ? `${c.day}. ${c.emoji} ${c.shortTitle}` : 'Topic Filter';
-    }
-  }
+  if (labelEl) labelEl.textContent = getVaultFilterLabel(val, trackFilter);
 
   if (menu) {
     menu.classList.add('hidden');
     if (arrow) arrow.textContent = '▼';
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
   }
 
   updateVaultDayFilterMenuUI();
@@ -1024,6 +1084,8 @@ export function launchDayFromMap(dayNum) {
 export function setVaultTrackFilter(trackFilter) {
   playSound('pop');
   state.vaultTrackFilter = trackFilter;
+  state.vaultDayFilter = 'all';
+  populateVaultDayFilter();
   renderVault();
 }
 
@@ -1081,20 +1143,30 @@ export function renderVault() {
 
   renderVaultTrackFilterPills();
 
-  const track = getTrack(state.activeTrack);
+  const trackFilterVal = getResolvedVaultTrackFilter();
   const searchInp = document.getElementById('vault-search');
-  if (searchInp) searchInp.placeholder = track.searchPlaceholder;
+  if (searchInp) {
+    searchInp.placeholder = trackFilterVal === 'all'
+      ? 'Search across Playwright, Manual QA & Java Automation...'
+      : getTrack(trackFilterVal).searchPlaceholder;
+  }
 
   const query = (searchInp?.value || '').trim().toLowerCase();
   const dayFilter = String(state.vaultDayFilter || 'all');
-  const trackFilterVal = state.vaultTrackFilter === 'active' ? state.activeTrack : (state.vaultTrackFilter || 'all');
 
   const completedQuizzes = state.savedQuizzes.filter(quiz => quiz && quiz.completed);
 
   const matchingQuizzes = completedQuizzes.filter(quiz => {
     const qTrack = quiz.trackId || 'playwright';
     if (trackFilterVal !== 'all' && qTrack !== trackFilterVal) return false;
-    if (dayFilter !== 'all' && String(quiz.dayNumber) !== String(dayFilter)) return false;
+    if (dayFilter !== 'all') {
+      if (dayFilter.includes(':')) {
+        const [fTrack, fDay] = dayFilter.split(':');
+        if (qTrack !== fTrack || String(quiz.dayNumber) !== String(fDay)) return false;
+      } else if (String(quiz.dayNumber) !== String(dayFilter)) {
+        return false;
+      }
+    }
     return true;
   });
 
