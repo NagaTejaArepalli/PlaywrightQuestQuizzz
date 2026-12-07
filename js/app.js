@@ -8,6 +8,7 @@ import {
   getRecommendedDay
 } from './state.js';
 import {
+  getMascotSVG,
   playSound,
   showToast,
   copyTextToClipboard
