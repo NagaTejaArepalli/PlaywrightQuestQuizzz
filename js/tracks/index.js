@@ -1,6 +1,6 @@
-import { PLAYWRIGHT_TRACK } from './playwright.js';
-import { MANUAL_TRACK } from './manual.js';
-import { AUTOMATION_TRACK } from './automation.js';
+import { PLAYWRIGHT_TRACK } from './playwright.js?v=4';
+import { MANUAL_TRACK } from './manual.js?v=4';
+import { AUTOMATION_TRACK } from './automation.js?v=4';
 
 export const DEFAULT_TRACK_ID = 'playwright';
 

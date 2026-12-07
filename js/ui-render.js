@@ -9,8 +9,8 @@ import {
   getGeminiModel,
   DEFAULT_GEMINI_MODEL,
   setActiveTrackPref
-} from './state.js';
-import { TRACKS, getTrack, getTrackTopics, getTrackFallbackQuestions } from './tracks/index.js';
+} from './state.js?v=4';
+import { TRACKS, getTrack, getTrackTopics, getTrackFallbackQuestions } from './tracks/index.js?v=4';
 import {
   getMascotSVG,
   playSound,
@@ -22,22 +22,22 @@ import {
   showToast,
   copyTextToClipboard,
   triggerSpeechAnimation
-} from './audio-fx.js';
+} from './audio-fx.js?v=4';
 import {
   pushNavState,
   updateBackButtonVisibility,
   goBackInApp
-} from './navigation.js';
+} from './navigation.js?v=4';
 import {
   generateQuestionsWithGemini,
   openSettingsModal,
   updateSettingsUI
-} from './gemini.js';
+} from './gemini.js?v=4';
 import {
   saveProfileToCloud,
   saveQuizToCloud,
   loadLocalUserData
-} from './firebase-sync.js';
+} from './firebase-sync.js?v=4';
 
 export function updateBrandSubtitle() {
   const track = getTrack(state.activeTrack);
@@ -374,7 +374,7 @@ export function populateVaultDayFilter() {
 }
 
 export function updateVaultDayFilterMenuUI() {
-  const menu = document.getElementById('vault-day-filter-menu');
+  const menu = document.getElementById('vault-day-filter-menu-scroll') || document.getElementById('vault-day-filter-menu');
   if (!menu) return;
 
   const trackFilter = getResolvedVaultTrackFilter();
@@ -390,7 +390,7 @@ export function updateVaultDayFilterMenuUI() {
       </button>
     `;
     const groupsHtml = TRACKS.map(t => `
-      <div class="px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#845EC2] bg-[#F8F6FF] sticky top-0 border-y border-[#1E1B4B]/15">
+      <div class="px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#845EC2] bg-[#F8F6FF] border-y border-[#1E1B4B]/15">
         ${t.emoji} ${escapeHtml(t.name)}
       </div>
       ${t.topics.map(c => {

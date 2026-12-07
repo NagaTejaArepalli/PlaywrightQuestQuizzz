@@ -1,4 +1,4 @@
-import { state } from './state.js';
+import { state } from './state.js?v=4';
 
 export function getMascotSVG(mood = 'idle') {
   const animClass = mood === 'happy' || mood === 'celebrate'

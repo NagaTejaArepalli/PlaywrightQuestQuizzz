@@ -6,25 +6,25 @@ import {
   setGeminiApiKey,
   setGeminiModel,
   getRecommendedDay
-} from './state.js';
+} from './state.js?v=4';
 import {
   getMascotSVG,
   playSound,
   showToast,
   copyTextToClipboard
-} from './audio-fx.js';
+} from './audio-fx.js?v=4';
 import {
   registerNavRenderer,
   initNavigation,
   handlePopState,
   goBackInApp
-} from './navigation.js';
+} from './navigation.js?v=4';
 import {
   openSettingsModal,
   closeSettingsModal,
   testGeminiConnection,
   updateSettingsUI
-} from './gemini.js';
+} from './gemini.js?v=4';
 import {
   registerSyncCallbacks,
   initFirebase,
@@ -34,7 +34,7 @@ import {
   saveProfileToCloud,
   applyUnsubscribe,
   checkUnsubscribeQuery
-} from './firebase-sync.js';
+} from './firebase-sync.js?v=4';
 import {
   renderLoggedOutView,
   renderHomePage,
@@ -69,7 +69,7 @@ import {
   applyNavStateToUI,
   handleUserSignedIn,
   handleUserSignedOut
-} from './ui-render.js';
+} from './ui-render.js?v=4';
 
 function bindAllEvents() {
   // Auth Controls
@@ -256,10 +256,12 @@ function bindAllEvents() {
     e.stopPropagation();
     playSound('pop');
     const menu = document.getElementById('vault-day-filter-menu');
+    const scrollBox = document.getElementById('vault-day-filter-menu-scroll');
     const arrow = document.getElementById('vault-day-filter-arrow');
     const trigger = document.getElementById('vault-day-filter-btn');
     if (!menu) return;
     const isHidden = menu.classList.toggle('hidden');
+    if (!isHidden && scrollBox) scrollBox.scrollTop = 0;
     if (arrow) arrow.textContent = isHidden ? '▼' : '▲';
     if (trigger) trigger.setAttribute('aria-expanded', isHidden ? 'false' : 'true');
   });

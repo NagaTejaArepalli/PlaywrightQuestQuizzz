@@ -1,6 +1,6 @@
-import { state, DEFAULT_GEMINI_MODEL, getGeminiApiKey, getGeminiModel } from './state.js';
-import { playSound, showToast } from './audio-fx.js';
-import { getTrack } from './tracks/index.js';
+import { state, DEFAULT_GEMINI_MODEL, getGeminiApiKey, getGeminiModel } from './state.js?v=4';
+import { playSound, showToast } from './audio-fx.js?v=4';
+import { getTrack } from './tracks/index.js?v=4';
 
 export function updateSettingsUI() {
   const key = getGeminiApiKey();

@@ -1,4 +1,4 @@
-import { DEFAULT_TRACK_ID, TRACKS, getTrack, getTrackTopics } from './tracks/index.js';
+import { DEFAULT_TRACK_ID, TRACKS, getTrack, getTrackTopics } from './tracks/index.js?v=4';
 
 export const GEMINI_API_KEY_STORAGE = 'playwright_quest_gemini_api_key';
 export const GEMINI_MODEL_STORAGE = 'playwright_quest_gemini_model';

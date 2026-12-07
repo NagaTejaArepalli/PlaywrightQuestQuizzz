@@ -1,5 +1,5 @@
-import { state, navManager } from './state.js';
-import { playSound, showToast } from './audio-fx.js';
+import { state, navManager } from './state.js?v=4';
+import { playSound, showToast } from './audio-fx.js?v=4';
 
 let applyNavStateHandler = () => {};
 

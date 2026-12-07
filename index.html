@@ -21,7 +21,7 @@
     href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Nunito:wght@500;600;700;800&display=swap"
     rel="stylesheet" />
 
-  <link rel="stylesheet" href="./css/styles.css?v=3" />
+  <link rel="stylesheet" href="./css/styles.css?v=4" />
 </head>
 
 <body class="antialiased selection:bg-[#FFD93D] selection:text-[#1E1B4B]">
@@ -916,7 +916,7 @@
             <input id="vault-search" type="text" placeholder='Search "storageState", "fixture", "strict mode"...'
               class="comic-input w-full pl-10 pr-4 py-2.5 text-sm font-bold text-[#1E1B4B] min-h-[44px]" />
           </div>
-          <div class="relative w-full sm:w-64 shrink-0 z-30">
+          <div class="relative w-full sm:w-72 md:w-80 shrink-0 z-30">
             <select id="vault-day-filter" class="hidden">
               <option value="all">🌟 All 14 Topics</option>
             </select>
@@ -926,7 +926,8 @@
               <span id="vault-day-filter-arrow" class="text-xs text-[#1E1B4B]/70 shrink-0">▼</span>
             </button>
             <div id="vault-day-filter-menu" role="listbox"
-              class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border-[3px] border-[#1E1B4B] rounded-2xl shadow-[4px_6px_0_#1E1B4B] max-h-72 overflow-y-auto divide-y-2 divide-[#1E1B4B]/10">
+              class="hidden absolute left-0 right-0 top-full mt-1.5 z-50 bg-white border-[3px] border-[#1E1B4B] rounded-2xl shadow-[4px_6px_0_#1E1B4B] overflow-hidden">
+              <div id="vault-day-filter-menu-scroll" class="max-h-64 overflow-y-auto divide-y divide-[#1E1B4B]/10"></div>
             </div>
           </div>
         </div>
@@ -1158,7 +1159,7 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=3"></script>
+  <script type="module" src="./js/app.js?v=4"></script>
 </body>
 
 </html>

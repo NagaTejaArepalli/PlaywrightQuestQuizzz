@@ -15,10 +15,10 @@ import {
   onSnapshot
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-import { state, runtime, createEmptyTrackProgress, getStorageKey, getTodayDateStr } from './state.js';
-import { TRACKS, getTrack } from './tracks/index.js';
-import { playSound, showToast } from './audio-fx.js';
-import { updateSettingsUI } from './gemini.js';
+import { state, runtime, createEmptyTrackProgress, getStorageKey, getTodayDateStr } from './state.js?v=4';
+import { TRACKS, getTrack } from './tracks/index.js?v=4';
+import { playSound, showToast } from './audio-fx.js?v=4';
+import { updateSettingsUI } from './gemini.js?v=4';
 
 const DEFAULT_FIREBASE_CONFIG = {
   projectId: "playwrightquestquizz",
