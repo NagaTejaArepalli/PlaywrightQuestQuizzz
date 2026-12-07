@@ -1,6 +1,6 @@
-# 🎭 Playwright Quest: Daily SDET Dojo
+# 🎭 QA & SDET Quest: Playwright, Manual QA & Java Automation Dojo
 
-> Master Modern Playwright & TypeScript across 14 Major Topics through an Interactive Comic Arcade Experience!
+> Master Modern Playwright + TypeScript, Manual Testing, and Java Automation (Selenium, TestNG & Cucumber BDD) across 42 Major Topics in an Interactive Comic Arcade Experience!
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-playwrightquestquizz.web.app-38E4FF?style=for-the-badge&logo=firebase&logoColor=black)](https://playwrightquestquizz.web.app)
 [![Powered by Gemini](https://img.shields.io/badge/AI%20Engine-Google%20Gemini-845EC2?style=for-the-badge&logo=googlegemini&logoColor=white)](https://aistudio.google.com/)
@@ -11,9 +11,12 @@
 
 ## 🌟 Overview
 
-**Playwright Quest** is a gamified, cartoon comic-styled web app designed to take automation engineers from Playwright fundamentals to Senior SDET / Principal Test Automation Architect level. 
+**QA & SDET Quest** (originally launched as Playwright Quest) is a gamified, cartoon comic-styled web app designed to take QA engineers and SDETs across three complete learning tracks:
+1. **🎭 Playwright + TypeScript** (14 topics)
+2. **📝 Manual Testing & QA Engineering** (14 topics)
+3. **☕ Automation Testing: Java + Selenium + TestNG + Cucumber BDD** (14 topics)
 
-Complete progressive daily missions, test your real-world Playwright knowledge with instant AI-generated challenges powered by Google Gemini, review curated study cards in your **Saved Q&A Vault**, and track your streak across devices in real time.
+Complete interactive topic missions with shared XP & daily streaks, generate fresh AI-powered interview questions via Google Gemini, review curated study cards across tracks in your **Saved Q&A Vault**, and sync progress across devices in real time.
 
 🔗 **Play the Live Dojo**: [https://playwrightquestquizz.web.app](https://playwrightquestquizz.web.app)
 
@@ -21,22 +24,10 @@ Complete progressive daily missions, test your real-world Playwright knowledge w
 
 ## ✨ Key Features
 
-### 🥋 1. 14 Major SDET Architectural Topics
-A comprehensive curriculum covering end-to-end browser automation and test architecture:
-1. **Architecture & WebSockets**: Persistent CDP/protocol connection, Browser vs Context vs Page isolation.
-2. **Locators & Strict Mode**: User-facing locators (`getByRole`, `getByLabel`), strict mode traps, locator chaining.
-3. **Auto-Waiting & Web-First Assertions**: Actionability checks, `expect(locator).toBeVisible()`, poll assertions.
-4. **Fixtures & Worker Scope**: Custom fixture dependency injection, worker vs test scope isolation.
-5. **Page Object Model & TypeScript Generics**: Modular POM design, type-safe locators, DRY patterns.
-6. **Auth & storageState**: Global setup, session token caching, multi-role authentication skipping.
-7. **Network Interception & Mocking**: `page.route()`, HAR recording, aborting ads/third parties.
-8. **API Testing & RequestContext**: Direct API calls via `request`, combining API seeding with UI validation.
-9. **Frames, Shadow DOM & Multi-Tab**: Cross-origin iframes, open/closed shadow roots, popup tab tracking.
-10. **Visual & Aria Snapshots**: Pixel comparison (`toHaveScreenshot`), accessibility trees.
-11. **Trace Viewer & Debugging**: Step-by-step DOM snapshots, action logs, console recordings.
-12. **Parallelism, Sharding & CI/CD**: Sharded GitHub Actions matrix builds, multi-worker concurrency.
-13. **Flakiness Elimination & Retries**: Identifying race conditions, stable polling, deterministic assertions.
-14. **Senior SDET Mock Interview & Playwright MCP**: Architecture scenarios, Model Context Protocol integration.
+### 🥋 1. 3 Complete Tracks (42 Major QA & SDET Topics)
+- **🎭 Playwright + TS**: Architecture & WebSockets, Locators & Strict Mode, Auto-Waiting, Fixtures & Worker Scope, POM & TypeScript Generics, Auth & `storageState`, Network Mocking & HAR, API Testing, Frames/Shadow DOM, Visual & Aria Snapshots, Trace Viewer, Parallelism/Sharding, Flakiness Elimination, Senior SDET Mock & Playwright MCP.
+- **📝 Manual Testing**: SDLC/STLC & V-Model, Test Planning & Risk-Based Estimation, Black-Box Design (EP, BVA, Decision Tables, State Transition), Test Cases & RTM, Defect Lifecycle & Bug Triage, Smoke/Sanity/Regression, Exploratory SBTM, Manual API/Postman QA, SQL & DB Validation, Cross-Browser/A11y, Mobile App QA, Agile/Shift-Left, Security (IDOR/XSS) & Performance Basics, Go/No-Go Sign-Off & DRE Metrics.
+- **☕ Java Automation (Selenium, TestNG & Cucumber BDD)**: Core Java OOP & Strings, Collections/Generics/Streams, Selenium 4 W3C Architecture & Grid, XPath Axes & CSS, Synchronization & `StaleElementReference`, Alerts/Frames/Windows/Actions, TestNG Lifecycle & `testng.xml`, `@DataProvider`/Listeners/`IRetryAnalyzer`, POM & `ThreadLocal<WebDriver>`, Declarative Cucumber Gherkin, Step Defs/Hooks/PicoContainer DI, Excel POI/JSON/Config, Maven & Extent/Allure CI/CD, Senior Java Framework Design.
 
 ---
 
@@ -75,11 +66,34 @@ A comprehensive curriculum covering end-to-end browser automation and test archi
 ---
 
 ### 📬 7. Automated Daily Quest Reminders (9:30 AM IST)
-- **Everyday at 9:30 AM IST (04:00 UTC)**: Registered users receive an engaging, comic-styled daily mission briefing sent directly from the Firebase project owner (`webpagestechie@gmail.com`).
-- **Hook & Daily Challenge**: Highlights essential automation topics (e.g. *Day 3: Auto-Waiting & Web-First Assertions*), poses a brain-teaser to banish `waitForTimeout`, and includes a direct comic button to enter the Dojo.
-- **One-Click Unsubscribe**: Every email includes an RFC 8058 compliant one-click unsubscribe link. When clicked, it pauses daily notifications in Firestore and displays a friendly comic confirmation modal.
-- **Instant In-App Resubscribe**: Users can toggle daily notifications back ON anytime in **⚙️ Settings**. Doing so removes their unsubscribe record from Firestore and resumes daily reminders immediately.
-- **Scheduled Delivery via GitHub Actions**: `.github/workflows/daily-reminder.yml` runs on a daily cron schedule and supports instant manual testing via `workflow_dispatch`. Includes a Firestore REST API fallback query to bypass IAM constraints reliably.
+- **Everyday at 9:30 AM IST (04:00 UTC)**: Registered users receive an engaging, comic-styled daily mission briefing rotating across **Playwright**, **Manual Testing**, and **Java Automation** (42 topics total), or picking each user's next uncompleted topic when profile data is accessible.
+- **Direct Track & Topic Deep-Linking**: Clicking the CTA button in an email opens the web app straight to the featured track and topic (`?track=...&day=...`).
+- **One-Click Unsubscribe & In-App Toggle**: Every email includes an RFC 8058 one-click unsubscribe link, and users can toggle daily briefings ON/OFF anytime in **⚙️ Settings**.
+- **Scheduled Delivery via GitHub Actions**: `.github/workflows/daily-reminder.yml` runs daily via cron and supports manual `workflow_dispatch` runs.
+
+---
+
+### 📂 8. Modular ES Module Project Structure
+```text
+├── index.html                    # Clean semantic HTML shell & modals
+├── css/
+│   └── styles.css                # Comic arcade theme tokens, code blocks & animations
+├── js/
+│   ├── app.js                    # Entry point, bootstrap & event delegation
+│   ├── state.js                  # Shared app state & trackProgress helpers
+│   ├── navigation.js             # Clean History API SPA navigation (no hash clutter)
+│   ├── gemini.js                 # Track-aware Gemini API generator & Settings UI
+│   ├── firebase-sync.js          # Firebase Auth, Firestore sync & unsubscribe handling
+│   ├── audio-fx.js               # Mascot SVG, confetti, SFX & multi-language highlighter
+│   ├── ui-render.js              # Home, Dojo, Roadmap, Vault & Track Switcher rendering
+│   └── tracks/
+│       ├── index.js              # Track registry
+│       ├── playwright.js         # Playwright + TypeScript (14 topics + 12 instant Qs)
+│       ├── manual.js             # Manual Testing & QA (14 topics + 12 instant Qs)
+│       └── automation.js         # Java, Selenium, TestNG & Cucumber BDD (14 topics + 12 Qs)
+└── scripts/
+    └── send-daily-reminder.js    # Daily 9:30 AM IST multi-track email dispatcher
+```
 
 ---
 

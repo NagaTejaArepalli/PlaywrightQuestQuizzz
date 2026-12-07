@@ -2,7 +2,8 @@
   "name": "playwright-quest-quizz",
   "version": "1.0.0",
   "private": true,
-  "description": "Playwright Quest Quizz daily quest reminder dispatcher and utilities",
+  "type": "module",
+  "description": "QA & SDET Quest daily reminder dispatcher and utilities",
   "scripts": {
     "send-reminder": "node scripts/send-daily-reminder.js",
     "test-reminder": "node scripts/send-daily-reminder.js --dry-run"

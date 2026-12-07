@@ -1,125 +1,28 @@
 /**
- * Playwright Quest Quizz - Daily 9:30 AM IST Reminder Dispatcher
- * -------------------------------------------------------------
+ * QA & SDET Quest - Daily 9:30 AM IST Multi-Track Reminder Dispatcher
+ * -------------------------------------------------------------------
  * Triggered automatically everyday at 9:30 AM IST (04:00 UTC) via GitHub Actions cron
  * or on-demand via workflow_dispatch.
  *
- * Sender: webpagestechie@gmail.com (Firebase Project Owner)
- * Recipients: All registered Playwright Quest users who have not unsubscribed.
+ * Rotates across all 3 tracks (Playwright + TS, Manual Testing, Java Automation)
+ * and links directly to the featured track & topic.
  */
 
-const admin = require('firebase-admin');
-const nodemailer = require('nodemailer');
-const fs = require('fs');
-const path = require('path');
+import admin from 'firebase-admin';
+import nodemailer from 'nodemailer';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { TRACKS } from '../js/tracks/index.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 // --- Configuration ---
 const APP_URL = (process.env.APP_URL || 'https://playwrightquestquizz.web.app').replace(/\/$/, '');
 const GMAIL_USER = process.env.GMAIL_USER || 'webpagestechie@gmail.com';
 const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD || process.env.MAIL_PASS || '';
 const IS_DRY_RUN = process.argv.includes('--dry-run') || !GMAIL_APP_PASSWORD;
-
-// Playwright Curriculum Data (aligned 1:1 with the 14 Major Topics in index.html)
-const CURRICULUM_TOPICS = [
-  {
-    day: 1,
-    title: "Architecture & WebSockets",
-    emoji: "🏗️",
-    hook: "Do you know how Playwright multiplexes CDP over a single persistent WebSocket instead of HTTP polling like legacy tools?",
-    teaser: "Master Browser vs BrowserContext vs Page isolation and async/await traps in today's quest!"
-  },
-  {
-    day: 2,
-    title: "Locators & Strict Mode",
-    emoji: "🎯",
-    hook: "Are your locators resilient to UI refactors? Test your mastery of getByRole, getByLabel, and Strict Mode violations!",
-    teaser: "Banish brittle CSS selectors forever with precision .filter() & locator chaining."
-  },
-  {
-    day: 3,
-    title: "Auto-Waiting & Web-First Assertions",
-    emoji: "⏱️",
-    hook: "⚠️ Are you still writing page.waitForTimeout()? Playwright automatically checks actionability (visible, stable, enabled) before every action.",
-    teaser: "Master web-first expect(locator).toBeVisible() vs isVisible(), expect.soft, and expect.poll()!"
-  },
-  {
-    day: 4,
-    title: "Fixtures & Worker Scope",
-    emoji: "🧩",
-    hook: "Ready to harness composable test.extend() fixtures, automatic teardown after await use(), and worker-scoped isolation?",
-    teaser: "Level up your test runner architecture in today's 5-minute quest."
-  },
-  {
-    day: 5,
-    title: "Page Object Model & TypeScript Generics",
-    emoji: "🏛️",
-    hook: "Design scalable Page Objects and Component Objects with readonly Locator fields, fixture-injected POMs, and TypeScript generics.",
-    teaser: "Keep your enterprise automation framework DRY and type-safe."
-  },
-  {
-    day: 6,
-    title: "Auth & storageState",
-    emoji: "🔐",
-    hook: "Stop logging into test accounts before every spec! Master setup projects, storageState JSON, and multi-role contexts.",
-    teaser: "Cut your suite execution time dramatically by reusing authenticated sessions."
-  },
-  {
-    day: 7,
-    title: "Network Interception & Mocking",
-    emoji: "🕸️",
-    hook: "Intercept requests with page.route(), patch live responses using route.fetch(), and replay zero-flakiness HAR recordings.",
-    teaser: "Prove your API interception and offline mocking skills today!"
-  },
-  {
-    day: 8,
-    title: "API Testing & RequestContext",
-    emoji: "⚡",
-    hook: "Combine fast APIRequestContext assertions with REST/GraphQL data seeding and shared auth headers for hybrid UI + API flows.",
-    teaser: "Seed and clean up test state in milliseconds instead of slow UI clicks!"
-  },
-  {
-    day: 9,
-    title: "Frames, Shadow DOM & Multi-Tab",
-    emoji: "🪟",
-    hook: "Conquer nested iframes with frameLocator(), automatic Shadow DOM piercing, multi-tab popups via waitForEvent('popup'), and downloads.",
-    teaser: "Handle complex browser boundaries without flaky workarounds."
-  },
-  {
-    day: 10,
-    title: "Visual & Aria Snapshots",
-    emoji: "👁️",
-    hook: "Mask dynamic regions in toHaveScreenshot(), align Docker baselines, and validate semantic DOM trees with toMatchAriaSnapshot().",
-    teaser: "Catch visual regressions and accessibility gaps automatically!"
-  },
-  {
-    day: 11,
-    title: "Trace Viewer & Debugging",
-    emoji: "🕵️",
-    hook: "Debug CI failures effortlessly with time-travel on-first-retry traces, UI Mode (--ui), PWDEBUG Inspector, and --last-failed.",
-    teaser: "Turn hours of log hunting into 30-second root-cause diagnosis."
-  },
-  {
-    day: 12,
-    title: "Parallelism, Sharding & CI/CD",
-    emoji: "🚀",
-    hook: "Scale large test suites using fullyParallel workers, GitHub Actions matrix sharding (--shard=1/4), and merged blob reports.",
-    teaser: "Ship faster CI pipelines without sacrificing test coverage."
-  },
-  {
-    day: 13,
-    title: "Flakiness Elimination & Retries",
-    emoji: "🛡️",
-    hook: "Eliminate race conditions using per-worker data isolation, deterministic page.clock time control, and smart retry quarantine policies.",
-    teaser: "Build rock-solid deterministic test suites that teams trust."
-  },
-  {
-    day: 14,
-    title: "Senior SDET Mock Interview & Playwright MCP",
-    emoji: "👑",
-    hook: "Tackle principal-level automation architecture, Selenium strangler-fig migrations, test pyramid ROI, and AI testing with Playwright MCP.",
-    teaser: "Put your Senior SDET system design skills to the test!"
-  }
-];
 
 /**
  * Initialize Firebase Admin SDK
@@ -179,7 +82,9 @@ async function getSubscribedUsers(auth, db) {
         {
           uid: 'tJEgjPhqoqWMZrcwdEhcpptFBkc2',
           email: 'nagateja2704@gmail.com',
-          displayName: 'Naga Teja'
+          displayName: 'Naga Teja',
+          profileLoaded: false,
+          trackProgress: { playwright: [], manual: [], automation: [] }
         }
       ];
     }
@@ -224,7 +129,6 @@ async function getSubscribedUsers(auth, db) {
     console.warn('⚠️ Firestore REST query notice:', err.message);
   }
 
-  // Also query Admin SDK if permissions are granted
   if (db) {
     try {
       const unsubsSnap = await db.collection('unsubscribes').get();
@@ -261,11 +165,11 @@ async function getSubscribedUsers(auth, db) {
 
         if (unsubscribedEmails.has(email) || unsubscribedEmails.has(emailSanitized) || unsubscribedUids.has(uid)) {
           console.log(`🚫 Skipping unsubscribed user from Auth: ${email}`);
-          return; // Skip unsubscribed
+          return;
         }
 
         users.push({
-          uid: uid,
+          uid,
           email: userRecord.email,
           displayName: userRecord.displayName || userRecord.email.split('@')[0]
         });
@@ -277,18 +181,17 @@ async function getSubscribedUsers(auth, db) {
   } catch (err) {
     console.warn('⚠️ Could not list users via Auth API (falling back to Firestore profiles):', err.message);
 
-    // Fallback: Check Firestore `users` collection
     try {
       const usersSnap = await db.collection('users').get();
-      usersSnap.forEach(doc => {
-        const d = doc.data();
+      usersSnap.forEach(docSnap => {
+        const d = docSnap.data();
         const profile = d.profile || d;
         const email = (profile.email || d.email || '').toLowerCase().trim();
         const emailSanitized = email.replace(/[^a-zA-Z0-9]/g, '_');
         if (email && !unsubscribedEmails.has(email) && !unsubscribedEmails.has(emailSanitized) && profile.emailNotifications !== false) {
           users.push({
-            uid: doc.id,
-            email: email,
+            uid: docSnap.id,
+            email,
             displayName: profile.displayName || email.split('@')[0]
           });
         }
@@ -309,7 +212,6 @@ async function getSubscribedUsers(auth, db) {
       continue;
     }
 
-    // Direct check in unsubscribes collection for document with emailSanitized ID via REST API
     let isDirectlyUnsubscribed = false;
     try {
       const singleDocUrl = `https://firestore.googleapis.com/v1/projects/playwrightquestquizz/databases/(default)/documents/unsubscribes/${encodeURIComponent(emailSanitized)}`;
@@ -321,16 +223,15 @@ async function getSubscribedUsers(auth, db) {
           isDirectlyUnsubscribed = true;
         }
       }
-    } catch (_) {}
+    } catch (_) { }
 
-    // Also check via Admin SDK if available
     if (!isDirectlyUnsubscribed && db) {
       try {
         const docRef1 = await db.collection('unsubscribes').doc(emailSanitized).get();
         if (docRef1.exists && docRef1.data().unsubscribed !== false) {
           isDirectlyUnsubscribed = true;
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     if (!isDirectlyUnsubscribed && u.uid) {
@@ -339,7 +240,7 @@ async function getSubscribedUsers(auth, db) {
         if (docRef2.exists && docRef2.data().unsubscribed !== false) {
           isDirectlyUnsubscribed = true;
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     if (isDirectlyUnsubscribed) {
@@ -347,10 +248,13 @@ async function getSubscribedUsers(auth, db) {
       continue;
     }
 
-    // Check users/{uid}/profile/stats (plus artifact path) for opt-out & completedDays
     let isOptedOutInProfile = false;
     let profileLoaded = false;
-    const completedDaysSet = new Set();
+    const trackProgress = {
+      playwright: new Set(),
+      manual: new Set(),
+      automation: new Set()
+    };
 
     const mergeProfileData = (data) => {
       if (!data) return;
@@ -361,8 +265,20 @@ async function getSubscribedUsers(auth, db) {
       if (Array.isArray(data.completedDays)) {
         data.completedDays.forEach(d => {
           const num = Number(d);
-          if (Number.isInteger(num) && num >= 1 && num <= CURRICULUM_TOPICS.length) {
-            completedDaysSet.add(num);
+          if (Number.isInteger(num) && num >= 1 && num <= 14) {
+            trackProgress.playwright.add(num);
+          }
+        });
+      }
+      if (data.trackProgress && typeof data.trackProgress === 'object') {
+        TRACKS.forEach(t => {
+          if (Array.isArray(data.trackProgress[t.id])) {
+            data.trackProgress[t.id].forEach(d => {
+              const num = Number(d);
+              if (Number.isInteger(num) && num >= 1 && num <= t.topics.length) {
+                trackProgress[t.id].add(num);
+              }
+            });
           }
         });
       }
@@ -370,35 +286,27 @@ async function getSubscribedUsers(auth, db) {
 
     try {
       const profileSnap = await db.collection('users').doc(u.uid).collection('profile').doc('stats').get();
-      if (profileSnap.exists) {
-        mergeProfileData(profileSnap.data());
-      }
+      if (profileSnap.exists) mergeProfileData(profileSnap.data());
     } catch (_) { }
 
     if (!isOptedOutInProfile) {
       try {
         const altProfileSnap = await db.collection('artifacts').doc('playwright-quest-dojo').collection('users').doc(u.uid).collection('profile').doc('stats').get();
-        if (altProfileSnap.exists) {
-          mergeProfileData(altProfileSnap.data());
-        }
+        if (altProfileSnap.exists) mergeProfileData(altProfileSnap.data());
       } catch (_) { }
     }
 
     if (!isOptedOutInProfile) {
       try {
         const legacyProfileSnap = await db.collection('artifacts').doc('playwright-quest').collection('users').doc(u.uid).collection('profile').doc('stats').get();
-        if (legacyProfileSnap.exists) {
-          mergeProfileData(legacyProfileSnap.data());
-        }
+        if (legacyProfileSnap.exists) mergeProfileData(legacyProfileSnap.data());
       } catch (_) { }
     }
 
     if (!isOptedOutInProfile) {
       try {
         const rootUserDoc = await db.collection('users').doc(u.uid).get();
-        if (rootUserDoc.exists) {
-          mergeProfileData(rootUserDoc.data());
-        }
+        if (rootUserDoc.exists) mergeProfileData(rootUserDoc.data());
       } catch (_) { }
     }
 
@@ -408,7 +316,11 @@ async function getSubscribedUsers(auth, db) {
     }
 
     u.profileLoaded = profileLoaded;
-    u.completedDays = Array.from(completedDaysSet);
+    u.trackProgress = {
+      playwright: Array.from(trackProgress.playwright),
+      manual: Array.from(trackProgress.manual),
+      automation: Array.from(trackProgress.automation)
+    };
     activeUsers.push(u);
   }
 
@@ -424,7 +336,7 @@ async function getSubscribedUsers(auth, db) {
         email: 'nagateja2704@gmail.com',
         displayName: 'Naga Teja',
         profileLoaded: false,
-        completedDays: []
+        trackProgress: { playwright: [], manual: [], automation: [] }
       }
     ];
   }
@@ -433,11 +345,13 @@ async function getSubscribedUsers(auth, db) {
 }
 
 /**
- * Generate a responsive, high-converting comic HTML email
+ * Generate a responsive comic HTML email for any Track + Topic
  */
-function generateEmailContent(user, topic) {
+function generateEmailContent(user, track, topic) {
   const unsubscribeUrl = `${APP_URL}?action=unsubscribe&email=${encodeURIComponent(user.email)}&uid=${user.uid}`;
-  const questUrl = `${APP_URL}?utm_source=daily_reminder&utm_medium=email&utm_campaign=topic_${topic.day}&day=${topic.day}`;
+  const questUrl = `${APP_URL}?utm_source=daily_reminder&utm_medium=email&utm_campaign=${track.id}_topic_${topic.day}&track=${track.id}&day=${topic.day}`;
+
+  const teaserText = `Focus areas: ${topic.subtopics.join(' • ')}`;
 
   const html = `
 <!DOCTYPE html>
@@ -445,7 +359,7 @@ function generateEmailContent(user, topic) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${topic.emoji} Playwright Quest: ${topic.title}</title>
+  <title>${topic.emoji} QA &amp; SDET Quest: ${escapeHtml(topic.title)}</title>
   <style>
     body {
       margin: 0;
@@ -506,20 +420,28 @@ function generateEmailContent(user, topic) {
       margin-bottom: 12px;
     }
     .mission-card {
-      background: #F3F0FF;
+      background: ${track.accentBg || '#F3F0FF'};
       border: 2px solid #1E1B4B;
       border-radius: 14px;
       padding: 18px;
       margin: 20px 0;
       box-shadow: 3px 3px 0px #1E1B4B;
     }
+    .track-pill {
+      display: inline-block;
+      background: ${track.badgeBg || '#845EC2'};
+      color: ${track.badgeText || '#FFFFFF'};
+      font-size: 11px;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      border: 1.5px solid #1E1B4B;
+      margin-bottom: 8px;
+    }
     .mission-header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
       font-size: 16px;
       font-weight: 900;
-      color: #845EC2;
+      color: #1E1B4B;
       margin-bottom: 8px;
     }
     .hook-text {
@@ -569,7 +491,6 @@ function generateEmailContent(user, topic) {
       border-radius: 14px;
       box-shadow: 4px 4px 0px #1E1B4B;
       letter-spacing: 0.5px;
-      transition: all 0.2s ease;
     }
     .app-link {
       display: block;
@@ -610,40 +531,35 @@ function generateEmailContent(user, topic) {
 <body>
   <div class="wrapper">
     <div class="container">
-      <!-- Comic Header -->
       <div class="header">
         <span class="badge">🥋 DAILY MISSION BRIEFING • 9:30 AM IST</span>
-        <h1 class="header-title">Playwright Quest ⚡</h1>
+        <h1 class="header-title">QA &amp; SDET Quest ⚡</h1>
       </div>
 
-      <!-- Main Content -->
       <div class="content">
         <h2 class="greeting">Greetings, Cadet ${escapeHtml(user.displayName)}! 🥋</h2>
         <p style="font-size: 14px; color: #374151; margin-top: 0;">
-          Sensei Script is waiting in the Dojo. Your daily automation training has refreshed!
+          Sensei Script is waiting in the Dojo. Your daily challenge across <strong>Playwright</strong>, <strong>Manual QA</strong>, and <strong>Java Automation</strong> has refreshed!
         </p>
 
-        <!-- Topic Card -->
         <div class="mission-card">
+          <div class="track-pill">${track.emoji} ${escapeHtml(track.name.toUpperCase())} TRACK</div>
           <div class="mission-header">
-            <span>${topic.emoji}</span>
-            <span>TOPIC ${topic.day}: ${topic.title.toUpperCase()}</span>
+            ${topic.emoji} TOPIC ${topic.day}: ${escapeHtml(topic.title.toUpperCase())}
           </div>
-          <p class="hook-text">${topic.hook}</p>
-          <p class="teaser-text">💡 ${topic.teaser}</p>
+          <p class="hook-text">${escapeHtml(topic.desc)}</p>
+          <p class="teaser-text">💡 ${escapeHtml(teaserText)}</p>
         </div>
 
-        <!-- Quick Stats / Encouragement -->
         <div class="stats-row">
           <div class="stat-item">🔥 Keep Your Streak</div>
           <div class="stat-item">⏱️ 3 Minutes</div>
           <div class="stat-item">⭐ +100 XP</div>
         </div>
 
-        <!-- Call to Action -->
         <div class="cta-container">
           <a href="${questUrl}" class="cta-button">
-            🥋 ENTER THE DOJO &amp; SOLVE QUEST →
+            🥋 ENTER DOJO &amp; SOLVE TOPIC ${topic.day} →
           </a>
           <a href="${questUrl}" class="app-link">
             Or open: ${APP_URL}
@@ -651,11 +567,10 @@ function generateEmailContent(user, topic) {
         </div>
       </div>
 
-      <!-- Footer & Unsubscribe -->
       <div class="footer">
         <p style="margin: 0 0 6px 0;">
           Sent with ❤️ by Firebase Project Owner (<code>${GMAIL_USER}</code>).<br>
-          You are receiving this because you signed up on <a href="${APP_URL}">Playwright Quest Quizz</a>.
+          You are receiving this because you signed up on <a href="${APP_URL}">QA &amp; SDET Quest</a>.
         </p>
         <p style="margin: 0;">
           Don't want daily quest reminders?
@@ -672,17 +587,17 @@ function generateEmailContent(user, topic) {
   `.trim();
 
   const text = `
-🥋 PLAYWRIGHT QUEST - DAILY 9:30 AM IST BRIEFING
+🥋 QA & SDET QUEST - DAILY 9:30 AM IST BRIEFING
 ==================================================
 
 Greetings, Cadet ${user.displayName}!
 
-Sensei Script is waiting in the Dojo with today's quest:
+Today's Featured Track: ${track.emoji} ${track.name}
 ${topic.emoji} TOPIC ${topic.day}: ${topic.title}
 
-${topic.hook}
+${topic.desc}
 
-${topic.teaser}
+${teaserText}
 
 Solve Today's Quest Now:
 ${questUrl}
@@ -699,7 +614,7 @@ ${unsubscribeUrl}
 
 function escapeHtml(str) {
   if (!str) return 'Coder';
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function getIstDayOfYear() {
@@ -708,26 +623,51 @@ function getIstDayOfYear() {
   return Math.floor((istNow.getTime() - startOfYear.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-function getRecommendedTopicForUser(user, dayOfYear) {
-  if (user && user.profileLoaded) {
-    const completed = Array.isArray(user.completedDays) ? user.completedDays : [];
-    for (let i = 1; i <= CURRICULUM_TOPICS.length; i++) {
-      if (!completed.includes(i)) {
-        return CURRICULUM_TOPICS[i - 1];
+function getDailyRotatingSelection(dayOfYear) {
+  const track = TRACKS[dayOfYear % TRACKS.length];
+  const topicIndex = Math.floor(dayOfYear / TRACKS.length) % track.topics.length;
+  return { track, topic: track.topics[topicIndex] };
+}
+
+function getRecommendedSelectionForUser(user, dayOfYear) {
+  const defaultSel = getDailyRotatingSelection(dayOfYear);
+  if (!user || !user.profileLoaded || !user.trackProgress) {
+    return defaultSel;
+  }
+
+  // Prefer today's rotating track, picking that user's next uncompleted topic in it
+  const completedInTrack = Array.isArray(user.trackProgress[defaultSel.track.id])
+    ? user.trackProgress[defaultSel.track.id]
+    : [];
+  for (let i = 1; i <= defaultSel.track.topics.length; i++) {
+    if (!completedInTrack.includes(i)) {
+      return { track: defaultSel.track, topic: defaultSel.track.topics[i - 1] };
+    }
+  }
+
+  // If today's track is 100% mastered, check other tracks for an uncompleted topic
+  for (const t of TRACKS) {
+    const done = Array.isArray(user.trackProgress[t.id]) ? user.trackProgress[t.id] : [];
+    for (let i = 1; i <= t.topics.length; i++) {
+      if (!done.includes(i)) {
+        return { track: t, topic: t.topics[i - 1] };
       }
     }
   }
-  return CURRICULUM_TOPICS[dayOfYear % CURRICULUM_TOPICS.length];
+
+  // All 42 topics mastered: rotate daily across all tracks
+  return defaultSel;
 }
 
 /**
  * Main Dispatcher
  */
 async function main() {
-  console.log('🚀 Starting Playwright Quest Daily Reminder Dispatcher...');
+  console.log('🚀 Starting QA & SDET Quest Daily Reminder Dispatcher...');
   console.log(`⏰ Scheduled Target: 9:30 AM IST (04:00 UTC)`);
   console.log(`✉️ Sender Account: ${GMAIL_USER}`);
   console.log(`🌐 Web App Target: ${APP_URL}`);
+  console.log(`📚 Loaded Tracks: ${TRACKS.map(t => `${t.emoji} ${t.name} (${t.topics.length} topics)`).join(' | ')}`);
 
   if (IS_DRY_RUN) {
     console.log('🔍 RUNNING IN DRY-RUN / TEST MODE (No actual emails will be dispatched).');
@@ -738,10 +678,10 @@ async function main() {
   const auth = app ? admin.auth(app) : null;
   const db = app ? admin.firestore(app) : null;
 
-  // 2. Compute IST day-of-year fallback rotation across all 14 topics
+  // 2. Compute IST day-of-year rotation across all 3 tracks
   const dayOfYear = getIstDayOfYear();
-  const defaultTopic = CURRICULUM_TOPICS[dayOfYear % CURRICULUM_TOPICS.length];
-  console.log(`🎯 Daily Default Rotation Topic: Topic ${defaultTopic.day} - ${defaultTopic.title} (${defaultTopic.emoji})`);
+  const defaultSel = getDailyRotatingSelection(dayOfYear);
+  console.log(`🎯 Today's Default Rotation: ${defaultSel.track.emoji} ${defaultSel.track.name} -> Topic ${defaultSel.topic.day}: ${defaultSel.topic.title}`);
 
   // 3. Fetch Registered Subscribed Users
   const activeUsers = await getSubscribedUsers(auth, db);
@@ -759,7 +699,7 @@ async function main() {
       service: 'gmail',
       auth: {
         user: GMAIL_USER,
-        pass: GMAIL_APP_PASSWORD.replace(/\s+/g, '') // strip spaces if formatted
+        pass: GMAIL_APP_PASSWORD.replace(/\s+/g, '')
       }
     });
 
@@ -773,21 +713,21 @@ async function main() {
     }
   }
 
-  // 5. Dispatch to each active user with their personalized next topic (or rotating daily topic)
+  // 5. Dispatch to each active user
   let successCount = 0;
   let failCount = 0;
 
   for (const user of activeUsers) {
-    const topic = getRecommendedTopicForUser(user, dayOfYear);
-    const { html, text, unsubscribeUrl } = generateEmailContent(user, topic);
+    const { track, topic } = getRecommendedSelectionForUser(user, dayOfYear);
+    const { html, text, unsubscribeUrl } = generateEmailContent(user, track, topic);
 
     const mailOptions = {
-      from: `"Playwright Quest Dojo" <${GMAIL_USER}>`,
+      from: `"QA & SDET Quest Dojo" <${GMAIL_USER}>`,
       to: user.email,
       replyTo: GMAIL_USER,
-      subject: `${topic.emoji} [Playwright Quest] Topic ${topic.day}: ${topic.title} Challenge! ⚡`,
-      text: text,
-      html: html,
+      subject: `${topic.emoji} [${track.name}] Topic ${topic.day}: ${topic.title} Challenge! ⚡`,
+      text,
+      html,
       headers: {
         'List-Unsubscribe': `<${unsubscribeUrl}>`,
         'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
@@ -795,13 +735,14 @@ async function main() {
     };
 
     if (IS_DRY_RUN) {
-      console.log(`[DRY-RUN] Would send to: ${user.email} (${user.displayName}) | Topic ${topic.day}: ${topic.title} | Subject: ${mailOptions.subject}`);
+      console.log(`[DRY-RUN] Would send to: ${user.email} (${user.displayName}) | Track: ${track.name} | Topic ${topic.day}: ${topic.title}`);
+      console.log(`[DRY-RUN] Subject: ${mailOptions.subject}`);
       console.log(`[DRY-RUN] Unsubscribe link: ${unsubscribeUrl}`);
       successCount++;
     } else {
       try {
         const info = await transporter.sendMail(mailOptions);
-        console.log(`✅ Sent email to ${user.email} (Topic ${topic.day}: ${topic.title}): messageId=${info.messageId}`);
+        console.log(`✅ Sent email to ${user.email} (${track.name} - Topic ${topic.day}: ${topic.title}): messageId=${info.messageId}`);
         successCount++;
       } catch (err) {
         console.error(`❌ Failed to send email to ${user.email}:`, err.message);
