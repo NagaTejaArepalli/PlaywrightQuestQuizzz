@@ -2862,8 +2862,13 @@ await row.getByRole('button', { name: 'Delete' }).click();`,
         renderVault();
         renderHomePage();
 
-        // Switch to home or current tab
-        if (!state.activeTab || state.activeTab === 'home') {
+        // Switch to deep-linked topic from email CTA, or home / current tab
+        if (pendingDeepLinkDay) {
+          const targetDay = pendingDeepLinkDay;
+          pendingDeepLinkDay = null;
+          selectMissionDay(targetDay, true);
+          switchTab('daily', true);
+        } else if (!state.activeTab || state.activeTab === 'home') {
           switchTab('home', true);
         } else {
           switchTab(state.activeTab, true);
@@ -3083,6 +3088,7 @@ await row.getByRole('button', { name: 'Delete' }).click();`,
     }
 
     let pendingUnsubscribe = null;
+    let pendingDeepLinkDay = null;
 
     async function applyUnsubscribe(email, uid) {
       const targetEmail = (email || localStorage.getItem('playwright_quest_unsubscribed_email') || currentUser?.email || '').trim().toLowerCase();
@@ -3135,6 +3141,10 @@ await row.getByRole('button', { name: 'Delete' }).click();`,
     function checkUnsubscribeQuery() {
       try {
         const params = new URLSearchParams(window.location.search);
+        const dayParam = parseInt(params.get('day') || params.get('topic') || '', 10);
+        if (!isNaN(dayParam) && dayParam >= 1 && dayParam <= CURRICULUM.length) {
+          pendingDeepLinkDay = dayParam;
+        }
         if (params.get('action') === 'unsubscribe') {
           const rawEmail = (params.get('email') || '').trim();
           const email = rawEmail.toLowerCase();
@@ -4978,10 +4988,14 @@ Mix difficulties across "Core", "Tricky", and "Senior Interview".`;
       const launcherMascot = document.getElementById('launcher-mascot');
       if (launcherMascot) launcherMascot.innerHTML = getMascotSVG('idle');
 
+      // 1. Check URL query actions (unsubscribe / email topic deep-link) before initNavigation cleans the URL
+      checkUnsubscribeQuery();
+
+      const initialDay = pendingDeepLinkDay || 1;
       populateVaultDayFilter();
       renderDayPills();
-      selectMissionDay(1, true);
-      initNavigation(1);
+      selectMissionDay(initialDay, true);
+      initNavigation(initialDay);
       renderTopicMap();
       renderVault();
       renderLoggedOutView();
@@ -4991,10 +5005,7 @@ Mix difficulties across "Core", "Tricky", and "Senior Interview".`;
       // 2. Bind all event listeners cleanly
       bindAllEvents();
 
-      // 3. Check for URL actions (e.g. email unsubscribe link)
-      checkUnsubscribeQuery();
-
-      // 4. Initialize Firebase Auth
+      // 3. Initialize Firebase Auth
       initFirebase();
     }
 
